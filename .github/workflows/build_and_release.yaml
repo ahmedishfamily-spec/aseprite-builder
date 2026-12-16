@@ -17,7 +17,7 @@ env:
   BUILD_TYPE: Release
 
 jobs:
-  fetch-aseprite-info:
+   fetch-aseprite-info:
     name: Fetch deps info
     runs-on: ubuntu-latest
     outputs:
@@ -26,11 +26,16 @@ jobs:
     steps:
       - name: Fetch Aseprite release link
         id: aseprite-link
-        uses: a1393323447/fetch-release@main
-        with:
-            group: aseprite
-            repo: aseprite
-            match: Aseprite-.*?-Source.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag=$(gh release view --repo aseprite/aseprite --json tagName -q .tagName)
+          link=$(gh release view "$tag" --repo aseprite/aseprite --json assets -q '.assets[] | select(.name | test("^Aseprite-.*-Source\\.zip$")) | .url')
+          if [ -z "$tag" ]; then echo "Could not get release tag" >&2; exit 1; fi
+          echo "Found $tag -> $link"
+          echo "release-tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "download-link=$link" >> "$GITHUB_OUTPUT"
 
   create-release:
     name: Create Release
